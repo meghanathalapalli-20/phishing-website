@@ -1,0 +1,7 @@
+django>=4.2
+scikit-learn
+requests
+joblib
+pandas
+numpy
+gunicorn

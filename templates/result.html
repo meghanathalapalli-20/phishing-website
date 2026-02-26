@@ -1,0 +1,182 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Result | PhishGuard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --safe: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(79, 70, 229, 0.15) 0px, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .result-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 3rem;
+            border-radius: 2rem;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .url-display {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 0.75rem 1.5rem;
+            border-radius: 2rem;
+            display: inline-block;
+            color: var(--text-muted);
+            font-family: monospace;
+            margin-bottom: 2rem;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .status-badge {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            letter-spacing: -0.025em;
+        }
+
+        .badge-legitimate { color: var(--safe); }
+        .badge-phishing { color: var(--danger); }
+        .badge-fake { color: var(--warning); }
+
+        .explanation {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            margin-bottom: 2.5rem;
+            line-height: 1.6;
+        }
+
+        .feature-details {
+            text-align: left;
+            background: rgba(15, 23, 42, 0.5);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .feature-details h3 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .detail-label { color: var(--text-muted); }
+        .detail-value { font-weight: 600; }
+
+        .btn-back {
+            display: inline-block;
+            margin-top: 2.5rem;
+            padding: 1rem 2rem;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            text-decoration: none;
+            border-radius: 1rem;
+            transition: all 0.3s;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-back:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(-5px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="result-card">
+            <div class="url-display">{{ url }}</div>
+            
+            {% if classification == "Legitimate Website" %}
+                <div class="status-badge badge-legitimate">✅ LEGITIMATE</div>
+                <p class="explanation">Safe to proceed. Our AI model did not detect any malicious patterns associated with phishing.</p>
+            {% elif classification == "Phishing Website" %}
+                <div class="status-badge badge-phishing">❌ PHISHING</div>
+                <p class="explanation">Warning! This website exhibits technical signatures of a phishing attempt. Avoid entering any credentials.</p>
+            {% elif classification == "FAKE WEBSITE (Does Not Exist)" %}
+                <div class="status-badge badge-fake">⚠️ FAKE WEBSITE</div>
+                <p class="explanation">This domain does not resolve or the server is unreachable. It may be a parked domain or a dead link.</p>
+                {% if explain %}<p style="font-size: 0.8rem; color: #ef4444;">Reason: {{ explain }}</p>{% endif %}
+            {% else %}
+                 <div class="status-badge badge-fake">ERROR</div>
+                 <p class="explanation">{{ explain }}</p>
+            {% endif %}
+
+            {% if features %}
+            <div class="feature-details">
+                <h3>Technical Features Analyzed</h3>
+                <div class="details-grid">
+                    <div class="detail-row"><span class="detail-label">URL Length</span><span class="detail-value">{{ features.url_length }}</span></div>
+                    <div class="detail-row"><span class="detail-label">IP in URL</span><span class="detail-value">{% if features.has_ip %}Yes{% else %}No{% endif %}</span></div>
+                    <div class="detail-row"><span class="detail-label">Subdomains</span><span class="detail-value">{{ features.subdomain_count }}</span></div>
+                    <div class="detail-row"><span class="detail-label">HTTPS Usage</span><span class="detail-value">{% if features.is_https %}Secure{% else %}Insecure{% endif %}</span></div>
+                    <div class="detail-row"><span class="detail-label">Keywords</span><span class="detail-value">{% if features.has_suspicious_keyword %}Detected{% else %}None{% endif %}</span></div>
+                    <div class="detail-row"><span class="detail-label">At (@) Symbols</span><span class="detail-value">{{ features.count_at }}</span></div>
+                </div>
+            </div>
+            {% endif %}
+
+            <a href="{% url 'index' %}" class="btn-back">&larr; Analyze Another URL</a>
+        </div>
+    </div>
+</body>
+</html>
